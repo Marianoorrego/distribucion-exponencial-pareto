@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exponencial y Pareto — Calculadora Estadística</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --bg-subtle: #F7F8FA;
+      --bg-hover: #F1F3F6;
+      --ink: #111827;
+      --ink-sec: #374151;
+      --muted: #6B7280;
+      --line: #E5E7EB;
+      --line-strong: #D1D5DB;
+
+      --exp: #1D4ED8;
+      --exp-soft: #EFF6FF;
+      --exp-line: #BFDBFE;
+
+      --par: #C2410C;
+      --par-soft: #FFF7ED;
+      --par-line: #FED7AA;
+
+      --ok: #047857;
+      --ok-soft: #ECFDF5;
+      --ok-line: #A7F3D0;
+
+      --warn: #B45309;
+      --warn-soft: #FFFBEB;
+      --warn-line: #FDE68A;
+
+      --err: #B91C1C;
+      --err-soft: #FEF2F2;
+      --err-line: #FECACA;
+
+      --font-ui: 'Rubik', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Consolas', 'DejaVu Sans Mono', ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra superior limpia */
+    .topbar {
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 28px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .nav-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      height: 100%;
+      padding: 0 14px;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      outline: none;
+      transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover { color: var(--ink); }
+    .nav-btn:focus-visible { outline: 2px solid var(--exp); outline-offset: -4px; }
+    .nav-btn.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+    .nav-btn.active[data-tab="exp"] { color: var(--exp); border-bottom-color: var(--exp); }
+    .nav-btn.active[data-tab="par"] { color: var(--par); border-bottom-color: var(--par); }
+
+    @media (max-width: 820px) {
+      .topbar-inner { height: auto; padding: 12px 18px; flex-direction: column; align-items: flex-start; gap: 10px; }
+      .nav { height: 40px; width: 100%; overflow-x: auto; }
+      .brand-sub { display: none; }
+    }
+
+    /* Contenido principal */
+    .main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 30px 28px 60px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cabecera de módulo + utilidad práctica */
+    .module-head {
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 32px;
+      align-items: start;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 960px) {
+      .module-head { grid-template-columns: 1fr; gap: 16px; }
+    }
+
+    .module-head h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .module-head .lead {
+      margin: 0;
+      color: var(--ink-sec);
+      font-size: 14.5px;
+      line-height: 1.56;
+      max-width: 62ch;
+    }
+
+    .purpose-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .purpose-title {
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 5px;
+    }
+
+    .purpose-box p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-sec);
+      line-height: 1.5;
+    }
+
+    /* Franja compacta de 2 ejemplos opcionales + enunciado desplegado al elegir uno */
+    .examples-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .examples-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .examples-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .examples-label {
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ex-btn {
+      appearance: none;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 6px 13px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-sec);
+      cursor: pointer;
+      outline: none;
+      transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+
+    .ex-btn:hover { background: var(--bg-hover); color: var(--ink); }
+    .ex-btn:active { transform: scale(0.98); }
+    .ex-btn:focus-visible { outline: 2px solid var(--exp); outline-offset: 2px; }
+
+    .ex-btn.active-exp { background: var(--exp); border-color: var(--exp); color: #FFFFFF; }
+    .ex-btn.active-par { background: var(--par); border-color: var(--par); color: #FFFFFF; }
+    .ex-btn.active-ink { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+    .clear-ex {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 4px 6px;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      display: none;
+    }
+    .clear-ex.visible { display: inline-block; }
+    .clear-ex:hover { color: var(--ink); }
+
+    .example-statement {
+      display: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 13.8px;
+      line-height: 1.58;
+      color: var(--ink);
+    }
+
+    .example-statement.visible { display: block; }
+    .example-statement strong { font-weight: 600; }
+
+    /* Cuadrícula de trabajo: controles a la izquierda, resultados a la derecha */
+    .workbench {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workbench { grid-template-columns: 1fr; }
+    }
+
+    .controls {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      background: var(--bg);
+    }
+
+    .controls-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .controls-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: background 140ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+
+    .btn:hover { background: #1F2937; }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: 2px solid var(--exp); outline-offset: 2px; }
+
+    .btn.secondary {
+      background: var(--bg);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .btn.secondary:hover { background: var(--bg-subtle); }
+
+    .field { margin-bottom: 16px; }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: var(--ink-sec);
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .num-input {
+      width: 78px;
+      padding: 4px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      outline: none;
+      transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
+    }
+
+    .num-input:focus {
+      background: var(--bg);
+      border-color: var(--exp);
+    }
+
+    .num-input.par-in:focus { border-color: var(--par); }
+
+    .unit-tag {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 34px;
+    }
+
+    .unit-input {
+      width: 96px;
+      padding: 4px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .unit-input:focus { background: var(--bg); border-color: var(--ink); }
+
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--line);
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].r-exp::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--exp);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px var(--exp);
+    }
+
+    input[type="range"].r-par::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--par);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px var(--par);
+    }
+
+    .status-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+    }
+    .status-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+    .status-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+    .status-err { background: var(--err-soft); color: var(--err); border-color: var(--err-line); }
+
+    .formula-summary {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.72;
+      color: var(--ink-sec);
+    }
+
+    /* Columna derecha: métricas + gráficas + paso a paso + interpretación */
+    .results-col {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 15px 0;
+    }
+
+    @media (max-width: 720px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    }
+
+    .metric {
+      padding: 0 15px;
+      border-right: 1px solid var(--line);
+    }
+    .metric:first-child { padding-left: 0; }
+    .metric:last-child { border-right: none; }
+
+    .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .metric-sub {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .t-exp { color: var(--exp) !important; }
+    .t-par { color: var(--par) !important; }
+    .t-ok  { color: var(--ok) !important; }
+    .t-err { color: var(--err) !important; }
+
+    /* Gráficas sobre blanco limpio */
+    .plot-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px 12px;
+      background: var(--bg);
+    }
+
+    .plot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .plot-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    canvas { display: block; width: 100%; height: 295px; }
+
+    .dual-plots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .dual-plots { grid-template-columns: 1fr; }
+    }
+    .dual-plots canvas { height: 255px; }
+
+    /* Desarrollo paso a paso con fórmulas sustituidas */
+    .steps-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .steps-head {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line);
+      font-size: 13.2px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: 195px 1fr 118px;
+      gap: 14px;
+      align-items: baseline;
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .step-row:last-child { border-bottom: none; }
+
+    @media (max-width: 720px) {
+      .step-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+
+    .step-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .step-eq {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.3px;
+      color: var(--ink-sec);
+      word-break: break-word;
+    }
+    .step-res {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+      color: var(--ink);
+    }
+    @media (max-width: 720px) {
+      .step-res { text-align: left; }
+    }
+
+    /* Interpretación + validación */
+    .reading-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 720px) {
+      .reading-grid { grid-template-columns: 1fr; }
+    }
+
+    .note-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 18px;
+      background: var(--bg-subtle);
+    }
+    .note-box.exp-soft { background: var(--exp-soft); border-color: var(--exp-line); }
+    .note-box.par-soft { background: var(--par-soft); border-color: var(--par-line); }
+
+    .note-box h3 { margin: 0 0 6px; font-size: 13.2px; font-weight: 600; color: var(--ink); }
+    .note-box p { margin: 0; font-size: 13.2px; line-height: 1.56; color: var(--ink-sec); }
+    .note-mono {
+      margin-top: 8px !important;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.2px !important;
+      color: var(--ink) !important;
+    }
+
+    .mle-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .mle-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 7px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .mle-input:focus { border-color: var(--par); }
+
+    /* Tabla comparativa */
+    table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+    th {
+      text-align: center;
+      padding: 10px 12px;
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line-strong);
+    }
+    td {
+      text-align: center;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-sec);
+    }
+    td.hi-par { color: var(--par); font-weight: 700; background: var(--par-soft); }
+
+    /* Visor de código Python */
+    .code-shell { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-sec);
+    }
+    pre {
+      margin: 0;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.56;
+      color: var(--ink);
+      max-height: 580px;
+    }
+
+    footer {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 18px 28px 36px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-name">Exponencial y Pareto</span>
+      </div>
+      <nav class="nav" role="tablist">
+        <button class="nav-btn active" data-tab="exp">Exponencial</button>
+        <button class="nav-btn" data-tab="par">Pareto</button>
+        <button class="nav-btn" data-tab="cmp">Comparación de colas</button>
+        <button class="nav-btn" data-tab="code">Código Python</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ================================================================ -->
+    <!-- PESTAÑA 1: DISTRIBUCIÓN EXPONENCIAL                              -->
+    <!-- ================================================================ -->
+    <section id="tab-exp" class="tab-panel active">
+      <div class="module-head">
+        <div>
+          <h1>Distribución Exponencial</h1>
+          <p class="lead">Modela el tiempo de espera entre eventos aleatorios independientes que ocurren a ritmo constante. Ingresa los parámetros directamente o carga uno de los ejemplos para revisar el cálculo paso a paso.</p>
+        </div>
+        <div class="purpose-box">
+          <div class="purpose-title">Para qué se utiliza en la práctica</div>
+          <p>Sirve para dimensionar tiempos de espera en filas, centros de llamadas, tráfico de red o garantías de equipos electrónicos sin desgaste, calculando probabilidades de atención y la propiedad de falta de memoria.</p>
+        </div>
+      </div>
+
+      <div class="examples-strip">
+        <div class="examples-bar">
+          <div class="examples-left">
+            <span class="examples-label">Ejemplos:</span>
+            <button class="ex-btn" data-exp-ex="1">Soporte técnico</button>
+            <button class="ex-btn" data-exp-ex="2">Sensor industrial</button>
+            <button class="clear-ex" id="exp-clear-ex">Quitar ejemplo</button>
+          </div>
+        </div>
+        <div class="example-statement" id="exp-ex-statement"></div>
+      </div>
+
+      <div class="workbench">
+        <aside class="controls">
+          <div class="controls-head">
+            <h2>Parámetros</h2>
+            <button class="btn secondary" id="btn-exp-resim">Nueva simulación</button>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-unit">Unidad de tiempo</label>
+              <input type="text" id="exp-unit" class="unit-input" value="min" maxlength="12" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-media-num">Promedio entre eventos (μ)</label>
+              <div class="num-wrap">
+                <input type="number" id="exp-media-num" class="num-input" step="0.5" min="0.1" value="8" />
+                <span class="unit-tag" data-exp-u>min</span>
+              </div>
+            </div>
+            <input type="range" id="exp-media" class="r-exp" min="1" max="36" step="0.5" value="8" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-x1-num">Límite inferior x₁</label>
+              <div class="num-wrap">
+                <input type="number" id="exp-x1-num" class="num-input" step="0.5" min="0" value="4" />
+                <span class="unit-tag" data-exp-u>min</span>
+              </div>
+            </div>
+            <input type="range" id="exp-x1" class="r-exp" min="0.5" max="40" step="0.5" value="4" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-x2-num">Límite superior x₂</label>
+              <div class="num-wrap">
+                <input type="number" id="exp-x2-num" class="num-input" step="0.5" min="0" value="12" />
+                <span class="unit-tag" data-exp-u>min</span>
+              </div>
+            </div>
+            <input type="range" id="exp-x2" class="r-exp" min="1" max="60" step="0.5" value="12" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-s-num">Tiempo ya transcurrido (s)</label>
+              <div class="num-wrap">
+                <input type="number" id="exp-s-num" class="num-input" step="0.5" min="0" value="6" />
+                <span class="unit-tag" data-exp-u>min</span>
+              </div>
+            </div>
+            <input type="range" id="exp-s" class="r-exp" min="0" max="40" step="0.5" value="6" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="exp-n-num">Muestras simuladas (n)</label>
+              <div class="num-wrap">
+                <input type="number" id="exp-n-num" class="num-input" step="100" min="50" max="20000" value="1000" />
+              </div>
+            </div>
+            <input type="range" id="exp-n" class="r-exp" min="100" max="5000" step="100" value="1000" />
+          </div>
+
+          <div class="formula-summary" id="exp-formula"></div>
+        </aside>
+
+        <div class="results-col">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Tasa λ = 1 / μ</div>
+              <div class="metric-val t-exp" id="m-exp-lam">--</div>
+              <div class="metric-sub" id="m-exp-unit">eventos / min</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" id="lbl-exp-p1">P(X ≤ x₁)</div>
+              <div class="metric-val t-exp" id="m-exp-p1">--</div>
+              <div class="metric-sub" id="m-exp-p1-sim">Simulación: --</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" id="lbl-exp-p2">P(X &gt; x₂)</div>
+              <div class="metric-val t-par" id="m-exp-p2">--</div>
+              <div class="metric-sub" id="m-exp-p2-sim">Simulación: --</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Mediana (50%)</div>
+              <div class="metric-val t-ok" id="m-exp-med">--</div>
+              <div class="metric-sub" id="m-exp-mean-sub">Media: --</div>
+            </div>
+          </div>
+
+          <div class="plot-box">
+            <div class="plot-head">
+              <span class="plot-title">Densidad teórica f(x) frente al histograma simulado en Python</span>
+              <div class="legend">
+                <span class="legend-item"><span class="sw" style="background:#111827"></span>f(x) teórica</span>
+                <span class="legend-item"><span class="sw" style="background:#93C5FD;height:8px"></span>Histograma Python</span>
+                <span class="legend-item"><span class="sw" style="background:#1D4ED8"></span>Área X ≤ x₁</span>
+                <span class="legend-item"><span class="sw" style="background:#C2410C"></span>Área X &gt; x₂</span>
+              </div>
+            </div>
+            <canvas id="canvas-exp"></canvas>
+          </div>
+
+          <div class="steps-box">
+            <div class="steps-head">Cálculo paso a paso</div>
+            <div id="exp-steps"></div>
+          </div>
+
+          <div class="reading-grid">
+            <div class="note-box exp-soft">
+              <h3>Interpretación y falta de memoria</h3>
+              <p id="exp-interp-text"></p>
+              <p class="note-mono" id="exp-mem-line"></p>
+            </div>
+            <div class="note-box">
+              <h3>Validación Monte Carlo en Python</h3>
+              <p>Al simular observaciones aleatorias mediante la transformada inversa X = −ln(U) / λ, las frecuencias empíricas se aproximan a los valores teóricos.</p>
+              <p class="note-mono" id="exp-sim-line"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PESTAÑA 2: DISTRIBUCIÓN DE PARETO                                -->
+    <!-- ================================================================ -->
+    <section id="tab-par" class="tab-panel">
+      <div class="module-head">
+        <div>
+          <h1>Distribución de Pareto</h1>
+          <p class="lead">Modela magnitudes desiguales con cola pesada a partir de un umbral mínimo xₘ. Permite comprobar si existen media y varianza, calcular cuantiles de riesgo y medir concentración con la curva de Lorenz.</p>
+        </div>
+        <div class="purpose-box">
+          <div class="purpose-title">Para qué se utiliza en la práctica</div>
+          <p>En seguros y finanzas para fijar reservas ante pérdidas graves (percentiles altos), en economía para medir desigualdad del ingreso (principio 80/20) y en ingeniería para modelar tráfico o archivos extremos.</p>
+        </div>
+      </div>
+
+      <div class="examples-strip">
+        <div class="examples-bar">
+          <div class="examples-left">
+            <span class="examples-label">Ejemplos:</span>
+            <button class="ex-btn" data-par-ex="1">Siniestros de seguros</button>
+            <button class="ex-btn" data-par-ex="2">Principio 80/20</button>
+            <button class="clear-ex" id="par-clear-ex">Quitar ejemplo</button>
+          </div>
+        </div>
+        <div class="example-statement" id="par-ex-statement"></div>
+      </div>
+
+      <div class="workbench">
+        <aside class="controls">
+          <div class="controls-head">
+            <h2>Parámetros</h2>
+            <button class="btn secondary" id="btn-par-resim">Nueva simulación</button>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="par-unit">Unidad</label>
+              <input type="text" id="par-unit" class="unit-input" value="M COP" maxlength="12" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="par-xm-num">Umbral mínimo (xₘ)</label>
+              <div class="num-wrap">
+                <input type="number" id="par-xm-num" class="num-input par-in" step="0.5" min="0.1" value="5" />
+                <span class="unit-tag" data-par-u>M COP</span>
+              </div>
+            </div>
+            <input type="range" id="par-xm" class="r-par" min="1" max="30" step="1" value="5" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="par-alpha-num">Índice de forma (α)</label>
+              <div class="num-wrap">
+                <input type="number" id="par-alpha-num" class="num-input par-in" step="0.05" min="0.35" max="10" value="2.20" />
+              </div>
+            </div>
+            <input type="range" id="par-alpha" class="r-par" min="0.50" max="4.50" step="0.01" value="2.20" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="par-umbral-num">Valor crítico u</label>
+              <div class="num-wrap">
+                <input type="number" id="par-umbral-num" class="num-input par-in" step="1" min="0.2" value="15" />
+                <span class="unit-tag" data-par-u>M COP</span>
+              </div>
+            </div>
+            <input type="range" id="par-umbral" class="r-par" min="2" max="80" step="1" value="15" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="par-pct-num">Percentil de reserva</label>
+              <div class="num-wrap">
+                <input type="number" id="par-pct-num" class="num-input par-in" step="1" min="50" max="99" value="95" />
+                <span class="unit-tag">%</span>
+              </div>
+            </div>
+            <input type="range" id="par-pct" class="r-par" min="50" max="99" step="1" value="95" />
+          </div>
+
+          <span class="status-tag status-ok" id="par-regimen">--</span>
+
+          <div class="formula-summary">
+            f(x) = α · xₘ<sup>α</sup> / x<sup>α+1</sup> &nbsp;&nbsp;(x ≥ xₘ)<br />
+            S(x) = (xₘ / x)<sup>α</sup><br />
+            Puente: Y = xₘ · e<sup>X</sup> con X ~ Exp(α)<br />
+            MLE: α̂ = n / Σ ln(yᵢ / xₘ)
+          </div>
+        </aside>
+
+        <div class="results-col">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Media E[X]</div>
+              <div class="metric-val t-exp" id="m-par-mean">--</div>
+              <div class="metric-sub" id="m-par-sd">σ = --</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" id="lbl-par-surv">P(X &gt; u)</div>
+              <div class="metric-val t-par" id="m-par-surv">--</div>
+              <div class="metric-sub" id="m-par-surv-sim">Simulación: --</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" id="lbl-par-q">Percentil</div>
+              <div class="metric-val t-exp" id="m-par-q">--</div>
+              <div class="metric-sub" id="m-par-med">Mediana: --</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Top 20% concentra</div>
+              <div class="metric-val t-par" id="m-par-top20">--</div>
+              <div class="metric-sub" id="m-par-gini">Gini: --</div>
+            </div>
+          </div>
+
+          <div class="dual-plots">
+            <div class="plot-box">
+              <div class="plot-head"><span class="plot-title">Densidad Pareto y cola P(X &gt; u)</span></div>
+              <canvas id="canvas-par-pdf"></canvas>
+            </div>
+            <div class="plot-box">
+              <div class="plot-head"><span class="plot-title">Curva de Lorenz (concentración)</span></div>
+              <canvas id="canvas-par-lorenz"></canvas>
+            </div>
+          </div>
+
+          <div class="steps-box">
+            <div class="steps-head">Cálculo paso a paso</div>
+            <div id="par-steps"></div>
+          </div>
+
+          <div class="reading-grid">
+            <div class="note-box par-soft">
+              <h3>Interpretación y puente Y = xₘ · eˣ</h3>
+              <p id="par-interp-text"></p>
+              <p class="note-mono" id="par-mle-sim"></p>
+            </div>
+            <div class="note-box">
+              <h3>Estimador MLE con muestra numérica</h3>
+              <p>Ingresa observaciones positivas separadas por coma para estimar x̂ₘ y α̂ desde Python:</p>
+              <div class="mle-form">
+                <input type="text" id="mle-input" class="mle-input" value="10.4, 11.8, 12.1, 14.5, 16.2, 19.8, 24.0, 31.5, 48.2" />
+                <button class="btn" id="btn-mle">Estimar</button>
+              </div>
+              <p class="note-mono" id="mle-out">Pulsa Estimar para ejecutar estimar_pareto_mle().</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PESTAÑA 3: COMPARACIÓN DE COLAS                                  -->
+    <!-- ================================================================ -->
+    <section id="tab-cmp" class="tab-panel">
+      <div class="module-head">
+        <div>
+          <h1>Comparación de colas con igual media</h1>
+          <p class="lead">Iguala la media μ de una Exponencial y una Pareto para observar cómo coinciden en el promedio pero divergen por órdenes de magnitud en valores extremos.</p>
+        </div>
+        <div class="purpose-box">
+          <div class="purpose-title">Para qué sirve esta comparación</div>
+          <p>Para comprobar cuánto se subestima el riesgo de eventos críticos cuando se ajusta una cola exponencial a datos reales que siguen una ley de potencia.</p>
+        </div>
+      </div>
+
+      <div class="examples-strip">
+        <div class="examples-bar">
+          <div class="examples-left">
+            <span class="examples-label">Ejemplos:</span>
+            <button class="ex-btn" data-cmp-ex="1">Misma media μ = 2</button>
+            <button class="ex-btn" data-cmp-ex="2">Picos de red (μ = 3.5)</button>
+            <button class="clear-ex" id="cmp-clear-ex">Quitar ejemplo</button>
+          </div>
+        </div>
+        <div class="example-statement" id="cmp-ex-statement"></div>
+      </div>
+
+      <div class="controls" style="margin-bottom: 22px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 240px;">
+          <div class="field-row">
+            <label for="cmp-media-num">Media compartida (μ)</label>
+            <input type="number" id="cmp-media-num" class="num-input par-in" step="0.1" min="1.2" max="20" value="2.5" />
+          </div>
+          <input type="range" id="cmp-media" class="r-par" min="1.35" max="6.0" step="0.05" value="2.5" />
+        </div>
+        <div style="min-width: 150px;">
+          <div class="field-row" style="margin-bottom:0;">
+            <label for="cmp-xm-num">Mínimo xₘ</label>
+            <input type="number" id="cmp-xm-num" class="num-input par-in" step="0.5" min="0.5" value="1" />
+          </div>
+        </div>
+        <div style="font-family: var(--font-mono); font-size: 13px; color: var(--ink-sec);" id="cmp-params"></div>
+      </div>
+
+      <div class="dual-plots" style="margin-bottom: 22px;">
+        <div class="plot-box">
+          <div class="plot-head">
+            <span class="plot-title">Supervivencia P(X &gt; x) en escala semi-log</span>
+            <div class="legend">
+              <span class="legend-item"><span class="sw" style="background:#1D4ED8"></span>Exponencial (recta)</span>
+              <span class="legend-item"><span class="sw" style="background:#C2410C"></span>Pareto</span>
+            </div>
+          </div>
+          <canvas id="canvas-cmp-semi"></canvas>
+        </div>
+        <div class="plot-box">
+          <div class="plot-head">
+            <span class="plot-title">Supervivencia P(X &gt; x) en escala log-log</span>
+            <div class="legend">
+              <span class="legend-item"><span class="sw" style="background:#1D4ED8"></span>Exponencial (cae)</span>
+              <span class="legend-item"><span class="sw" style="background:#C2410C"></span>Pareto (recta −α)</span>
+            </div>
+          </div>
+          <canvas id="canvas-cmp-log"></canvas>
+        </div>
+      </div>
+
+      <div class="plot-box" style="margin-bottom: 20px;">
+        <div class="plot-head">
+          <span class="plot-title">Probabilidad de superar valores críticos P(X &gt; x)</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Umbral x</th>
+              <th>Exponencial</th>
+              <th>Pareto</th>
+              <th>Razón Pareto / Exponencial</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="note-box">
+        <h3>Interpretación comparativa</h3>
+        <p id="cmp-interp-text"></p>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PESTAÑA 4: CÓDIGO PYTHON                                         -->
+    <!-- ================================================================ -->
+    <section id="tab-code" class="tab-panel">
+      <div class="module-head">
+        <div>
+          <h1>Implementación en Python</h1>
+          <p class="lead">Todo cálculo, simulación Monte Carlo, curva de Lorenz y estimación por máxima verosimilitud de esta página corre en tiempo real desde <code>modelo_estadistico.py</code> usando únicamente <code>math</code> y <code>random</code>.</p>
+        </div>
+        <div class="purpose-box">
+          <div class="purpose-title">Arquitectura del programa</div>
+          <p><code>modelo_estadistico.py</code> concentra las fórmulas matemáticas puras y simulaciones; <code>servidor.py</code> las expone como servidor local para graficarlas en el navegador.</p>
+        </div>
+      </div>
+
+      <div class="code-shell">
+        <div class="code-head">
+          <span>app_web/modelo_estadistico.py (Python 3 estándar)</span>
+          <button class="btn secondary" id="btn-copy">Copiar código</button>
+        </div>
+        <pre id="code-view">Cargando código fuente...</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Estadística, UTP 2026 — Mariano Alejandro Orrego Zapata y Felipe Ladino</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // SOLO 2 EJEMPLOS PREDEFINIDOS POR PESTAÑA (OPCIONALES; POR DEFECTO LIBRE)
+    // =========================================================================
+    const EXP_EXAMPLES = {
+      1: {
+        media: 10, x1: 5, x2: 15, s: 10, n: 1000, unit: 'min',
+        statement: '<strong>Enunciado (Soporte técnico):</strong> A una mesa de soporte llegan llamadas de forma aleatoria con un promedio de <strong>10 minutos</strong> entre llegadas (λ = 0.1 min⁻¹). Calcule la probabilidad de recibir la próxima llamada en 5 minutos o menos, de esperar más de 15 minutos, y de superar 15 minutos si ya pasaron 10 minutos sin llamadas.'
+      },
+      2: {
+        media: 24, x1: 6, x2: 36, s: 12, n: 1000, unit: 'meses',
+        statement: '<strong>Enunciado (Sensor industrial):</strong> Un sensor electrónico sin desgaste mecánico tiene una vida útil promedio de <strong>24 meses</strong>. Calcule la probabilidad de falla antes de los 6 meses de garantía, la probabilidad de superar 36 meses en operación y la probabilidad de superar 36 meses dado que ya operó 12 meses.'
+      }
+    };
+
+    const PAR_EXAMPLES = {
+      1: {
+        xm: 10, alpha: 2.50, umbral: 20, pct: 95, unit: 'M COP',
+        statement: '<strong>Enunciado (Siniestros de seguros):</strong> Una aseguradora cubre reclamaciones graves a partir de un deducible de <strong>xₘ = 10 M COP</strong> modeladas con índice <strong>α = 2.5</strong>. Determine el costo esperado, la desviación estándar, la probabilidad de superar 20 M COP y el percentil 95 para fijar reservas.'
+      },
+      2: {
+        xm: 2, alpha: 1.16, umbral: 10, pct: 95, unit: 'M COP',
+        statement: '<strong>Enunciado (Principio 80/20):</strong> En un mercado donde los ingresos sobre <strong>xₘ = 2 M COP</strong> siguen una ley de Pareto con índice <strong>α = 1.16</strong>, compruebe qué proporción concentra el 20% superior y verifique por qué la varianza diverge a infinito.'
+      }
+    };
+
+    const CMP_EXAMPLES = {
+      1: {
+        media: 2.0, xm: 1.0,
+        statement: '<strong>Enunciado (Misma media μ = 2):</strong> Dos modelos comparten exactamente el mismo promedio <strong>μ = 2</strong>: Exp(λ = 0.5) y Pareto(xₘ = 1, α = 2). Compare la probabilidad de superar valores extremos como x = 20 y x = 40.'
+      },
+      2: {
+        media: 3.5, xm: 1.0,
+        statement: '<strong>Enunciado (Picos de red):</strong> Un enlace de datos presenta una demanda promedio de <strong>μ = 3.5 Gbps</strong>. Compare el riesgo de saturación extrema suponiendo tráfico exponencial frente a tráfico de cola pesada tipo Pareto.'
+      }
+    };
+
+    let lastExpData = null, lastParData = null, lastCmpData = null;
+    let loadedCode = '';
+
+    // =========================================================================
+    // CANVAS HIDPI SOBRE BLANCO
+    // =========================================================================
+    function prepCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function fmtPct(p) {
+      const pct = p * 100;
+      if (pct === 0) return '0%';
+      if (pct < 0.0001) return pct.toExponential(1) + '%';
+      if (pct < 0.01) return pct.toFixed(4) + '%';
+      return pct.toFixed(2) + '%';
+    }
+
+    function fmtRatio(r) {
+      if (!isFinite(r)) return '∞';
+      if (r >= 10000) return Math.round(r).toLocaleString('es-CO') + '× mayor';
+      if (r >= 10) return Math.round(r) + '× mayor';
+      return r.toFixed(2) + '×';
+    }
+
+    function drawLine(ctx, pts, color, lw = 2.2, dash = []) {
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAxes(ctx, pad, w, h, xTicks, yTicks, xLabel, yLabel) {
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      ctx.strokeStyle = '#F1F5F9';
+      ctx.lineWidth = 1;
+      ctx.font = '11px Rubik, Segoe UI, sans-serif';
+      ctx.fillStyle = '#6B7280';
+
+      yTicks.forEach(t => {
+        const y = pad.t + ph * (1 - t.pos);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.label, pad.l - 8, y);
+      });
+
+      xTicks.forEach(t => {
+        const x = pad.l + pw * t.pos;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(t.label, x, h - pad.b + 7);
+      });
+
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, h - pad.b);
+      ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '500 11.5px Rubik, Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(xLabel, pad.l + pw / 2, h - 3);
+
+      ctx.save();
+      ctx.translate(10, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    // Sincronización bidireccional número <-> slider
+    function bindPair(numId, rangeId, onChange) {
+      const numEl = document.getElementById(numId);
+      const rngEl = document.getElementById(rangeId);
+      numEl.addEventListener('input', () => {
+        const v = parseFloat(numEl.value);
+        if (!isNaN(v)) {
+          rngEl.value = Math.min(parseFloat(rngEl.max), Math.max(parseFloat(rngEl.min), v));
+          onChange(true);
+        }
+      });
+      rngEl.addEventListener('input', () => {
+        numEl.value = rngEl.value;
+        onChange(true);
+      });
+    }
+
+    // =========================================================================
+    // TAB 1: EXPONENCIAL
+    // =========================================================================
+    function clearExpExample() {
+      document.querySelectorAll('[data-exp-ex]').forEach(b => b.classList.remove('active-exp'));
+      document.getElementById('exp-ex-statement').classList.remove('visible');
+      document.getElementById('exp-clear-ex').classList.remove('visible');
+    }
+
+    function applyExpExample(idx) {
+      const ex = EXP_EXAMPLES[idx];
+      document.getElementById('exp-unit').value = ex.unit;
+      document.getElementById('exp-media-num').value = ex.media;
+      document.getElementById('exp-media').value = ex.media;
+      document.getElementById('exp-x1-num').value = ex.x1;
+      document.getElementById('exp-x1').value = ex.x1;
+      document.getElementById('exp-x2-num').value = ex.x2;
+      document.getElementById('exp-x2').value = ex.x2;
+      document.getElementById('exp-s-num').value = ex.s;
+      document.getElementById('exp-s').value = ex.s;
+      document.getElementById('exp-n-num').value = ex.n;
+      document.getElementById('exp-n').value = ex.n;
+
+      document.querySelectorAll('[data-exp-ex]').forEach(b =>
+        b.classList.toggle('active-exp', b.dataset.expEx === String(idx))
+      );
+      const st = document.getElementById('exp-ex-statement');
+      st.innerHTML = ex.statement;
+      st.classList.add('visible');
+      document.getElementById('exp-clear-ex').classList.add('visible');
+      updateExp(false);
+    }
+
+    function drawExpChart(data, unit) {
+      const canvas = document.getElementById('canvas-exp');
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = { l: 64, r: 22, t: 18, b: 40 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const xMax = data.x_max;
+      const maxPdf = Math.max(
+        data.parametros.lambda * 1.08,
+        ...data.simulacion.histograma.map(b => b.densidad * 1.08)
+      );
+
+      const mapX = x => pad.l + (x / xMax) * pw;
+      const mapY = y => pad.t + ph * (1 - y / maxPdf);
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ pos: f, label: (xMax * f).toFixed(1) }));
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ pos: f, label: (maxPdf * f).toFixed(2) }));
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, `Tiempo x (${unit})`, 'Densidad f(x)');
+
+      ctx.fillStyle = 'rgba(147, 197, 253, 0.35)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.28)';
+      ctx.lineWidth = 1;
+      data.simulacion.histograma.forEach(bin => {
+        const bx = mapX(bin.x0), bw = mapX(bin.x1) - bx;
+        const by = mapY(bin.densidad), bh = mapY(0) - by;
+        if (bh > 0) {
+          ctx.fillRect(bx + 1, by, Math.max(1, bw - 2), bh);
+          ctx.strokeRect(bx + 1, by, Math.max(1, bw - 2), bh);
+        }
+      });
+
+      const x1 = data.calculos.x_menor;
+      ctx.beginPath();
+      ctx.moveTo(mapX(0), mapY(0));
+      data.curva.forEach(pt => { if (pt.x <= x1) ctx.lineTo(mapX(pt.x), mapY(pt.pdf)); });
+      const y1 = data.parametros.lambda * Math.exp(-data.parametros.lambda * x1);
+      ctx.lineTo(mapX(Math.min(x1, xMax)), mapY(y1));
+      ctx.lineTo(mapX(Math.min(x1, xMax)), mapY(0));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(29, 78, 216, 0.22)';
+      ctx.fill();
+
+      const x2 = data.calculos.x_mayor;
+      if (x2 < xMax) {
+        const y2 = data.parametros.lambda * Math.exp(-data.parametros.lambda * x2);
+        ctx.beginPath();
+        ctx.moveTo(mapX(x2), mapY(0));
+        ctx.lineTo(mapX(x2), mapY(y2));
+        data.curva.forEach(pt => { if (pt.x >= x2) ctx.lineTo(mapX(pt.x), mapY(pt.pdf)); });
+        ctx.lineTo(mapX(xMax), mapY(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(194, 65, 12, 0.24)';
+        ctx.fill();
+      }
+
+      // Mediana a la izquierda de su línea, Media a la derecha (sin cruces)
+      const mark = (xv, txt, col, side) => {
+        if (xv > xMax) return;
+        const mx = mapX(xv);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, mapY(0)); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = col;
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = side === 'left' ? 'right' : 'left';
+        ctx.fillText(txt, side === 'left' ? mx - 5 : mx + 5, pad.t + 14);
+      };
+      mark(data.momentos.mediana, `Me=${data.momentos.mediana.toFixed(1)}`, '#047857', 'left');
+      mark(data.momentos.media, `μ=${data.momentos.media.toFixed(1)}`, '#1D4ED8', 'right');
+
+      drawLine(ctx, data.curva.map(pt => [mapX(pt.x), mapY(pt.pdf)]), '#111827', 2.2);
+    }
+
+    async function updateExp(isManual = false) {
+      if (isManual) clearExpExample();
+      const unit = (document.getElementById('exp-unit').value || 'min').trim();
+      document.querySelectorAll('[data-exp-u]').forEach(el => { el.textContent = unit; });
+
+      const media = Math.max(0.1, parseFloat(document.getElementById('exp-media-num').value) || 8);
+      const x1 = Math.max(0, parseFloat(document.getElementById('exp-x1-num').value) || 0);
+      const x2 = Math.max(0, parseFloat(document.getElementById('exp-x2-num').value) || 0);
+      const s = Math.max(0, parseFloat(document.getElementById('exp-s-num').value) || 0);
+      const n = Math.max(50, Math.min(20000, parseInt(document.getElementById('exp-n-num').value, 10) || 1000));
+
+      const res = await fetch(`/api/exponencial?media=${media}&x_menor=${x1}&x_mayor=${x2}&s_esperado=${s}&n_sim=${n}`);
+      const data = await res.json();
+      lastExpData = { data, unit };
+
+      const lam = data.parametros.lambda;
+      const tExtra = data.calculos.t_extra;
+
+      document.getElementById('m-exp-lam').textContent = lam.toFixed(4);
+      document.getElementById('m-exp-unit').textContent = `eventos / ${unit}`;
+      document.getElementById('lbl-exp-p1').textContent = `P(X ≤ ${x1} ${unit})`;
+      document.getElementById('m-exp-p1').textContent = fmtPct(data.calculos.p_menor);
+      document.getElementById('m-exp-p1-sim').textContent = `Simulación: ${fmtPct(data.simulacion.p_menor_empirica)}`;
+
+      document.getElementById('lbl-exp-p2').textContent = `P(X > ${x2} ${unit})`;
+      document.getElementById('m-exp-p2').textContent = fmtPct(data.calculos.p_mayor);
+      document.getElementById('m-exp-p2-sim').textContent = `Simulación: ${fmtPct(data.simulacion.p_mayor_empirica)}`;
+
+      document.getElementById('m-exp-med').textContent = `${data.momentos.mediana.toFixed(2)} ${unit}`;
+      document.getElementById('m-exp-mean-sub').textContent = `Media: ${media.toFixed(2)} ${unit}`;
+
+      document.getElementById('exp-formula').innerHTML =
+        `λ = 1 / μ = <strong class="t-exp">${lam.toFixed(4)} ${unit}⁻¹</strong><br />` +
+        `f(x) = λ · e<sup>−λx</sup> &nbsp;&nbsp;(x ≥ 0)<br />` +
+        `F(x) = 1 − e<sup>−λx</sup> &nbsp;|&nbsp; S(x) = e<sup>−λx</sup><br />` +
+        `Simulación: X = −ln(U) / λ`;
+
+      document.getElementById('exp-steps').innerHTML = `
+        <div class="step-row">
+          <div class="step-name">1. Tasa constante λ</div>
+          <div class="step-eq">λ = 1 / μ = 1 / ${media}</div>
+          <div class="step-res t-exp">${lam.toFixed(4)} ${unit}⁻¹</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">2. Acumulada F(${x1})</div>
+          <div class="step-eq">P(X ≤ ${x1}) = 1 − e^(−${lam.toFixed(3)} × ${x1})</div>
+          <div class="step-res t-exp">${fmtPct(data.calculos.p_menor)}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">3. Supervivencia S(${x2})</div>
+          <div class="step-eq">P(X &gt; ${x2}) = e^(−${lam.toFixed(3)} × ${x2})</div>
+          <div class="step-res t-par">${fmtPct(data.calculos.p_mayor)}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">4. Falta de memoria</div>
+          <div class="step-eq">P(X &gt; ${x2} | X &gt; ${s}) = P(X &gt; ${tExtra.toFixed(1)}) = e^(−${lam.toFixed(3)} × ${tExtra.toFixed(1)})</div>
+          <div class="step-res t-par">${fmtPct(data.calculos.p_condicional)}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">5. Mediana</div>
+          <div class="step-eq">Me = ln(2) / ${lam.toFixed(3)}   (σ = μ = ${media} ${unit})</div>
+          <div class="step-res t-ok">${data.momentos.mediana.toFixed(2)} ${unit}</div>
+        </div>
+      `;
+
+      document.getElementById('exp-interp-text').textContent =
+        tExtra > 0
+          ? `En ${fmtPct(data.calculos.p_menor)} de los casos el evento ocurre en ${x1} ${unit} o menos. Si ya pasaron ${s} ${unit} sin ocurrencias, la probabilidad de superar ${x2} ${unit} equivale exactamente a esperar ${tExtra.toFixed(1)} ${unit} adicionales desde cero.`
+          : `En ${fmtPct(data.calculos.p_menor)} de los casos el evento ocurre en ${x1} ${unit} o menos. Como s (${s} ${unit}) ya iguala o supera x₂ (${x2} ${unit}), la probabilidad condicional es 100%.`;
+
+      document.getElementById('exp-mem-line').textContent =
+        `P(X > ${x2} | X > ${s}) = P(X > ${tExtra.toFixed(1)}) = ${fmtPct(data.calculos.p_condicional)}`;
+
+      document.getElementById('exp-sim-line').textContent =
+        `n = ${n.toLocaleString('es-CO')}  |  Media empírica: ${data.simulacion.media_empirica.toFixed(2)} ${unit}  |  Mediana empírica: ${data.simulacion.mediana_empirica.toFixed(2)} ${unit}`;
+
+      drawExpChart(data, unit);
+    }
+
+    // =========================================================================
+    // TAB 2: PARETO
+    // =========================================================================
+    function clearParExample() {
+      document.querySelectorAll('[data-par-ex]').forEach(b => b.classList.remove('active-par'));
+      document.getElementById('par-ex-statement').classList.remove('visible');
+      document.getElementById('par-clear-ex').classList.remove('visible');
+    }
+
+    function applyParExample(idx) {
+      const ex = PAR_EXAMPLES[idx];
+      document.getElementById('par-unit').value = ex.unit;
+      document.getElementById('par-xm-num').value = ex.xm;
+      document.getElementById('par-xm').value = ex.xm;
+      document.getElementById('par-alpha-num').value = ex.alpha;
+      document.getElementById('par-alpha').value = ex.alpha;
+      document.getElementById('par-umbral-num').value = ex.umbral;
+      document.getElementById('par-umbral').value = ex.umbral;
+      document.getElementById('par-pct-num').value = ex.pct;
+      document.getElementById('par-pct').value = ex.pct;
+
+      document.querySelectorAll('[data-par-ex]').forEach(b =>
+        b.classList.toggle('active-par', b.dataset.parEx === String(idx))
+      );
+      const st = document.getElementById('par-ex-statement');
+      st.innerHTML = ex.statement;
+      st.classList.add('visible');
+      document.getElementById('par-clear-ex').classList.add('visible');
+      updatePar(false);
+    }
+
+    function drawParPdf(data, unit) {
+      const canvas = document.getElementById('canvas-par-pdf');
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = { l: 62, r: 18, t: 16, b: 38 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const xm = data.parametros.xm;
+      const xMin = Math.max(0, xm * 0.75);
+      const xMax = data.x_max;
+      const yMax = Math.max(...data.curva.map(pt => pt.pdf)) * 1.1;
+
+      const mapX = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+      const mapY = y => pad.t + ph * (1 - y / yMax);
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ pos: f, label: (xMin + (xMax - xMin) * f).toFixed(0) }));
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ pos: f, label: (yMax * f).toFixed(2) }));
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, `Magnitud x (${unit})`, 'f(x)');
+
+      const u = data.calculos.umbral;
+      if (u < xMax) {
+        const yu = (data.parametros.alpha * Math.pow(xm, data.parametros.alpha)) / Math.pow(u, data.parametros.alpha + 1);
+        ctx.beginPath();
+        ctx.moveTo(mapX(u), mapY(0));
+        ctx.lineTo(mapX(u), mapY(yu));
+        data.curva.forEach(pt => { if (pt.x >= u) ctx.lineTo(mapX(pt.x), mapY(pt.pdf)); });
+        ctx.lineTo(mapX(xMax), mapY(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(194, 65, 12, 0.22)';
+        ctx.fill();
+      }
+
+      if (data.momentos.media !== null && data.momentos.media <= xMax) {
+        const mx = mapX(data.momentos.media);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#1D4ED8';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, mapY(0)); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#1D4ED8';
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`μ=${data.momentos.media.toFixed(1)}`, mx + 5, pad.t + 14);
+      }
+
+      drawLine(ctx, data.curva.map(pt => [mapX(pt.x), mapY(pt.pdf)]), '#C2410C', 2.3);
+    }
+
+    function drawParLorenz(data) {
+      const canvas = document.getElementById('canvas-par-lorenz');
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = { l: 68, r: 18, t: 16, b: 38 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const mapX = u => pad.l + (u / 100) * pw;
+      const mapY = L => pad.t + ph * (1 - L / 100);
+      const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map(f => ({ pos: f, label: `${Math.round(f * 100)}%` }));
+      drawAxes(ctx, pad, w, h, ticks, ticks, '% población (menor a mayor)', '% acumulado');
+
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#9CA3AF';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(100), mapY(100)); ctx.stroke();
+      ctx.restore();
+
+      drawLine(ctx, data.lorenz.map(pt => [mapX(pt.u), mapY(pt.L)]), '#C2410C', 2.4);
+
+      const L80 = (1 - data.momentos.top_20_concentracion) * 100;
+      const px = mapX(80), py = mapY(L80);
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#1D4ED8';
+      ctx.beginPath(); ctx.moveTo(px, mapY(0)); ctx.lineTo(px, py); ctx.lineTo(mapX(0), py); ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#C2410C'; ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.fillStyle = '#9A3412';
+      ctx.font = '600 11.5px Rubik, Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Top 20% concentra ${(data.momentos.top_20_concentracion * 100).toFixed(1)}%`, mapX(8), mapY(85));
+    }
+
+    async function updatePar(isManual = false) {
+      if (isManual) clearParExample();
+      const unit = (document.getElementById('par-unit').value || 'M COP').trim();
+      document.querySelectorAll('[data-par-u]').forEach(el => { el.textContent = unit; });
+
+      const xm = Math.max(0.1, parseFloat(document.getElementById('par-xm-num').value) || 5);
+      const alpha = Math.max(0.35, parseFloat(document.getElementById('par-alpha-num').value) || 2.2);
+      let umbral = parseFloat(document.getElementById('par-umbral-num').value) || xm * 2;
+      if (umbral < xm) {
+        umbral = xm;
+        document.getElementById('par-umbral-num').value = xm;
+        document.getElementById('par-umbral').value = xm;
+      }
+      const pctNum = Math.min(99, Math.max(50, parseInt(document.getElementById('par-pct-num').value, 10) || 95));
+
+      const res = await fetch(`/api/pareto?xm=${xm}&alpha=${alpha}&umbral=${umbral}&percentil=${pctNum / 100}&n_sim=1000`);
+      const data = await res.json();
+      lastParData = { data, unit };
+
+      const m = data.momentos;
+      document.getElementById('m-par-mean').textContent = m.media !== null ? `${m.media.toFixed(2)} ${unit}` : '∞ (diverge)';
+      document.getElementById('m-par-mean').className = m.media !== null ? 'metric-val t-exp' : 'metric-val t-err';
+      document.getElementById('m-par-sd').textContent = m.desviacion !== null ? `σ = ${m.desviacion.toFixed(2)} ${unit}` : 'Var(X) = ∞';
+
+      document.getElementById('lbl-par-surv').textContent = `P(X > ${umbral} ${unit})`;
+      document.getElementById('m-par-surv').textContent = fmtPct(data.calculos.p_superar);
+      document.getElementById('m-par-surv-sim').textContent = `Simulación: ${fmtPct(data.simulacion_puente.p_superar_empirica)}`;
+
+      document.getElementById('lbl-par-q').textContent = `Percentil ${pctNum}`;
+      document.getElementById('m-par-q').textContent = `${data.calculos.cuantil.toFixed(2)} ${unit}`;
+      document.getElementById('m-par-med').textContent = `Mediana: ${m.mediana.toFixed(2)} ${unit}`;
+
+      document.getElementById('m-par-top20').textContent = `${(m.top_20_concentracion * 100).toFixed(1)}%`;
+      document.getElementById('m-par-gini').textContent = m.media !== null ? `Gini: ${m.gini.toFixed(2)}` : 'Desigualdad extrema';
+
+      const reg = document.getElementById('par-regimen');
+      reg.textContent = m.regimen;
+      reg.className = 'status-tag ' + (m.regimen_nivel === 'finito' ? 'status-ok' : (m.regimen_nivel === 'alerta' ? 'status-warn' : 'status-err'));
+
+      document.getElementById('par-steps').innerHTML = `
+        <div class="step-row">
+          <div class="step-name">1. Media E[X]</div>
+          <div class="step-eq">${alpha > 1 ? `E[X] = (${alpha} × ${xm}) / (${alpha} − 1)` : `Como α = ${alpha} ≤ 1, la media diverge`}</div>
+          <div class="step-res ${m.media !== null ? 't-exp' : 't-err'}">${m.media !== null ? `${m.media.toFixed(2)} ${unit}` : '∞'}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">2. Desviación estándar σ</div>
+          <div class="step-eq">${alpha > 2 ? `σ = √[(${alpha} × ${xm}²) / ((${(alpha-1).toFixed(2)})² × ${(alpha-2).toFixed(2)})]` : `Como α = ${alpha} ≤ 2, Var(X) = ∞`}</div>
+          <div class="step-res ${m.desviacion !== null ? '' : 't-err'}">${m.desviacion !== null ? `${m.desviacion.toFixed(2)} ${unit}` : '∞'}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">3. Cola P(X &gt; ${umbral})</div>
+          <div class="step-eq">S(${umbral}) = (${xm} / ${umbral})^${alpha}</div>
+          <div class="step-res t-par">${fmtPct(data.calculos.p_superar)}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">4. Percentil ${pctNum}</div>
+          <div class="step-eq">x_${pctNum}% = ${xm} × (1 − ${(pctNum/100).toFixed(2)})^(−1/${alpha})</div>
+          <div class="step-res t-exp">${data.calculos.cuantil.toFixed(2)} ${unit}</div>
+        </div>
+        <div class="step-row">
+          <div class="step-name">5. Top 20% (Lorenz)</div>
+          <div class="step-eq">${alpha > 1 ? `W(0.20) = 0.20^(1 − 1/${alpha})   (Me = ${m.mediana.toFixed(2)} ${unit})` : `Con α ≤ 1 la concentración tiende a 100%`}</div>
+          <div class="step-res t-par">${(m.top_20_concentracion * 100).toFixed(1)}%</div>
+        </div>
+      `;
+
+      document.getElementById('par-interp-text').textContent =
+        `El ${fmtPct(data.calculos.p_superar)} de los casos supera ${umbral} ${unit}, y se requiere un umbral de ${data.calculos.cuantil.toFixed(2)} ${unit} para cubrir el ${pctNum}% de las observaciones. El 20% más alto concentra el ${(m.top_20_concentracion * 100).toFixed(1)}% del total.`;
+
+      const mle = data.simulacion_puente.mle;
+      document.getElementById('par-mle-sim').textContent =
+        `Simulación (Y = xₘ·eˣ): α real = ${alpha.toFixed(2)}  |  α̂_MLE = ${mle.alpha_mle.toFixed(3)}  |  Máximo = ${mle.maximo_observado.toFixed(1)} ${unit}`;
+
+      drawParPdf(data, unit);
+      drawParLorenz(data);
+    }
+
+    async function runCustomMle() {
+      const raw = document.getElementById('mle-input').value;
+      const datos = raw.split(/[\s,;]+/).map(Number).filter(v => !isNaN(v) && v > 0);
+      const res = await fetch('/api/estimar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datos }),
+      });
+      const out = await res.json();
+      document.getElementById('mle-out').textContent = out.error
+        ? `Error: ${out.error}`
+        : `n = ${out.n}  |  x̂ₘ = ${out.xm_mle.toFixed(2)}  |  α̂_MLE = ${out.alpha_mle.toFixed(3)}  |  Media muestral = ${out.media_muestral.toFixed(2)}`;
+    }
+
+    // =========================================================================
+    // TAB 3: COMPARACIÓN DE COLAS
+    // =========================================================================
+    function clearCmpExample() {
+      document.querySelectorAll('[data-cmp-ex]').forEach(b => b.classList.remove('active-ink'));
+      document.getElementById('cmp-ex-statement').classList.remove('visible');
+      document.getElementById('cmp-clear-ex').classList.remove('visible');
+    }
+
+    function applyCmpExample(idx) {
+      const ex = CMP_EXAMPLES[idx];
+      document.getElementById('cmp-media-num').value = ex.media;
+      document.getElementById('cmp-media').value = ex.media;
+      document.getElementById('cmp-xm-num').value = ex.xm;
+
+      document.querySelectorAll('[data-cmp-ex]').forEach(b =>
+        b.classList.toggle('active-ink', b.dataset.cmpEx === String(idx))
+      );
+      const st = document.getElementById('cmp-ex-statement');
+      st.innerHTML = ex.statement;
+      st.classList.add('visible');
+      document.getElementById('cmp-clear-ex').classList.add('visible');
+      updateCmp(false);
+    }
+
+    function drawCmpSemi(data) {
+      const canvas = document.getElementById('canvas-cmp-semi');
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = { l: 70, r: 18, t: 16, b: 38 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const xMin = data.xm, xMax = data.semi_log[data.semi_log.length - 1].x;
+      const lyMin = -6, lyMax = 0;
+      const mapX = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+      const mapY = s => pad.t + ph * (1 - (Math.max(lyMin, Math.log10(Math.max(s, 1e-12))) - lyMin) / (lyMax - lyMin));
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ pos: f, label: (xMin + (xMax - xMin) * f).toFixed(0) }));
+      const yTicks = [0, -2, -4, -6].map(e => ({ pos: (e - lyMin) / (lyMax - lyMin), label: `10^${e}` }));
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Umbral x (lineal)', 'P(X > x) log');
+
+      drawLine(ctx, data.semi_log.filter(p => p.s_exp >= 1e-6).map(p => [mapX(p.x), mapY(p.s_exp)]), '#1D4ED8', 2.3);
+      drawLine(ctx, data.semi_log.filter(p => p.s_par >= 1e-6).map(p => [mapX(p.x), mapY(p.s_par)]), '#C2410C', 2.3);
+    }
+
+    function drawCmpLog(data) {
+      const canvas = document.getElementById('canvas-cmp-log');
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = { l: 70, r: 18, t: 16, b: 38 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const lxMin = Math.log10(data.xm), lxMax = Math.log10(data.log_log[data.log_log.length - 1].x);
+      const lyMin = -8, lyMax = 0;
+      const mapX = x => pad.l + ((Math.log10(x) - lxMin) / (lxMax - lxMin)) * pw;
+      const mapY = s => pad.t + ph * (1 - (Math.max(lyMin, Math.log10(Math.max(s, 1e-12))) - lyMin) / (lyMax - lyMin));
+
+      const xTicks = [0, 0.5, 1].map(f => ({ pos: f, label: Math.pow(10, lxMin + (lxMax - lxMin) * f).toFixed(0) }));
+      const yTicks = [0, -2, -4, -6, -8].map(e => ({ pos: (e - lyMin) / (lyMax - lyMin), label: `10^${e}` }));
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Umbral x (log)', 'P(X > x) log');
+
+      drawLine(ctx, data.log_log.filter(p => p.s_exp >= 1e-8).map(p => [mapX(p.x), mapY(p.s_exp)]), '#1D4ED8', 2.3);
+      drawLine(ctx, data.log_log.filter(p => p.s_par >= 1e-8).map(p => [mapX(p.x), mapY(p.s_par)]), '#C2410C', 2.3);
+    }
+
+    async function updateCmp(isManual = false) {
+      if (isManual) clearCmpExample();
+      const xm = Math.max(0.1, parseFloat(document.getElementById('cmp-xm-num').value) || 1);
+      let media = parseFloat(document.getElementById('cmp-media-num').value) || 2.5;
+      if (media <= xm + 0.15) {
+        media = +(xm + 0.25).toFixed(2);
+        document.getElementById('cmp-media-num').value = media;
+        document.getElementById('cmp-media').value = media;
+      }
+
+      const res = await fetch(`/api/comparar?media=${media}&xm=${xm}`);
+      const data = await res.json();
+      lastCmpData = data;
+
+      document.getElementById('cmp-params').innerHTML =
+        `Exponencial: <strong class="t-exp">λ = ${data.lambda.toFixed(3)}</strong> &nbsp;|&nbsp; Pareto: <strong class="t-par">xₘ = ${xm}, α = ${data.alpha.toFixed(2)}</strong>`;
+
+      document.getElementById('cmp-tbody').innerHTML = data.tabla.map(row => `
+        <tr>
+          <td style="color:#111827;font-weight:700;">x = ${row.umbral}</td>
+          <td class="t-exp">${fmtPct(row.s_exp)}</td>
+          <td class="t-par">${fmtPct(row.s_par)}</td>
+          <td class="${row.razon >= 5 ? 'hi-par' : ''}">${fmtRatio(row.razon)}</td>
+        </tr>
+      `).join('');
+
+      const r4 = data.tabla[data.tabla.length - 2];
+      const r5 = data.tabla[data.tabla.length - 1];
+      document.getElementById('cmp-interp-text').textContent =
+        `Aunque ambos modelos comparten exactamente el promedio μ = ${media}, en x = ${r4.umbral} un evento extremo es ${fmtRatio(r4.razon)} bajo Pareto que bajo Exponencial, y en x = ${r5.umbral} la diferencia alcanza ${fmtRatio(r5.razon)}.`;
+
+      drawCmpSemi(data);
+      drawCmpLog(data);
+    }
+
+    // =========================================================================
+    // TAB 4: CÓDIGO PYTHON
+    // =========================================================================
+    async function loadCode() {
+      if (loadedCode) return;
+      const res = await fetch('/api/codigo');
+      const data = await res.json();
+      loadedCode = data.codigo;
+      document.getElementById('code-view').textContent = loadedCode;
+    }
+
+    // =========================================================================
+    // EVENTOS
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${target}`).classList.add('active');
+
+        if (target === 'exp') lastExpData ? drawExpChart(lastExpData.data, lastExpData.unit) : updateExp(false);
+        if (target === 'par') lastParData ? (drawParPdf(lastParData.data, lastParData.unit), drawParLorenz(lastParData.data)) : updatePar(false);
+        if (target === 'cmp') lastCmpData ? (drawCmpSemi(lastCmpData), drawCmpLog(lastCmpData)) : updateCmp(false);
+        if (target === 'code') loadCode();
+      });
+    });
+
+    // Exponencial
+    bindPair('exp-media-num', 'exp-media', updateExp);
+    bindPair('exp-x1-num', 'exp-x1', updateExp);
+    bindPair('exp-x2-num', 'exp-x2', updateExp);
+    bindPair('exp-s-num', 'exp-s', updateExp);
+    bindPair('exp-n-num', 'exp-n', updateExp);
+    document.getElementById('exp-unit').addEventListener('input', () => updateExp(true));
+    document.getElementById('btn-exp-resim').addEventListener('click', () => updateExp(false));
+    document.querySelectorAll('[data-exp-ex]').forEach(b => b.addEventListener('click', () => applyExpExample(Number(b.dataset.expEx))));
+    document.getElementById('exp-clear-ex').addEventListener('click', clearExpExample);
+
+    // Pareto
+    bindPair('par-xm-num', 'par-xm', updatePar);
+    bindPair('par-alpha-num', 'par-alpha', updatePar);
+    bindPair('par-umbral-num', 'par-umbral', updatePar);
+    bindPair('par-pct-num', 'par-pct', updatePar);
+    document.getElementById('par-unit').addEventListener('input', () => updatePar(true));
+    document.getElementById('btn-par-resim').addEventListener('click', () => updatePar(false));
+    document.querySelectorAll('[data-par-ex]').forEach(b => b.addEventListener('click', () => applyParExample(Number(b.dataset.parEx))));
+    document.getElementById('par-clear-ex').addEventListener('click', clearParExample);
+    document.getElementById('btn-mle').addEventListener('click', runCustomMle);
+
+    // Comparación
+    bindPair('cmp-media-num', 'cmp-media', updateCmp);
+    document.getElementById('cmp-xm-num').addEventListener('input', () => updateCmp(true));
+    document.querySelectorAll('[data-cmp-ex]').forEach(b => b.addEventListener('click', () => applyCmpExample(Number(b.dataset.cmpEx))));
+    document.getElementById('cmp-clear-ex').addEventListener('click', clearCmpExample);
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      await loadCode();
+      await navigator.clipboard.writeText(loadedCode);
+      const b = document.getElementById('btn-copy');
+      b.textContent = 'Copiado';
+      setTimeout(() => { b.textContent = 'Copiar código'; }, 1400);
+    });
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('tab-exp').classList.contains('active') && lastExpData) drawExpChart(lastExpData.data, lastExpData.unit);
+      if (document.getElementById('tab-par').classList.contains('active') && lastParData) { drawParPdf(lastParData.data, lastParData.unit); drawParLorenz(lastParData.data); }
+      if (document.getElementById('tab-cmp').classList.contains('active') && lastCmpData) { drawCmpSemi(lastCmpData); drawCmpLog(lastCmpData); }
+    });
+
+    // Arranque por defecto: modo libre (ningún ejemplo activo) con parámetros editables listos
+    updateExp(false);
+  </script>
+</body>
+</html>
